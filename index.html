@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Descubra os Binários</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Arial', sans-serif;
+        }
+
+        body {
+            background-color: #FAF5EF;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            padding: 20px;
+            position: relative;
+        }
+
+        .container {
+            text-align: center;
+            max-width: 800px;
+            width: 100%;
+        }
+
+        h1 {
+            color: #0033FF;
+            font-size: 3rem;
+            font-weight: 900;
+            text-transform: uppercase;
+            margin-bottom: 10px;
+            letter-spacing: 1px;
+        }
+
+        .subtitle {
+            color: #E65C34;
+            font-size: 1.1rem;
+            margin-bottom: 30px;
+        }
+
+        .number-box {
+            background: white;
+            border: 2px solid #333;
+            border-radius: 15px;
+            width: 100px;
+            height: 100px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 3.5rem;
+            font-weight: bold;
+            color: #0033FF;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            margin-bottom: 30px;
+        }
+
+        .binary-slots {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-bottom: 40px;
+        }
+
+        .bit-btn {
+            width: 70px;
+            height: 70px;
+            border-radius: 50%;
+            border: 2px solid #333;
+            background-color: white;
+            font-size: 1.8rem;
+            font-weight: bold;
+            color: #0033FF;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 4px 4px rgba(0,0,0,0.1);
+            user-select: none;
+        }
+
+        .bit-btn.active {
+            background-color: #0033FF;
+            color: white;
+        }
+
+        .feedback {
+            font-size: 1.4rem;
+            font-weight: bold;
+            margin-bottom: 20px;
+            height: 30px;
+        }
+
+        .feedback.success {
+            color: #27AE60;
+        }
+
+        .feedback.error {
+            color: #D35400;
+        }
+
+        .btn-verify {
+            background-color: #CCE338;
+            border: 2px solid #99A825;
+            color: #0033FF;
+            font-size: 1.2rem;
+            font-weight: bold;
+            padding: 15px 50px;
+            border-radius: 15px;
+            cursor: pointer;
+            text-transform: uppercase;
+            box-shadow: 0 4px 0px #99A825;
+            transition: transform 0.1s;
+        }
+
+        .btn-verify:active {
+            transform: translateY(4px);
+            box-shadow: none;
+        }
+
+        /* Rodapé de Controles */
+        .controls-footer {
+            position: absolute;
+            bottom: 20px;
+            right: 20px;
+            display: flex;
+            gap: 10px;
+        }
+
+        .footer-btn {
+            border: none;
+            border-radius: 20px;
+            color: white;
+            font-weight: bold;
+            padding: 10px 20px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.9rem;
+            user-select: none;
+        }
+
+        .btn-reset {
+            background-color: #E65C34;
+        }
+
+        .btn-hint {
+            background-color: #D35400;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1>Descubra os Binários</h1>
+        <p class="subtitle">Vamos ver até que número você consegue descobrir em binário.</p>
+
+        <div class="number-box" id="decimal-target">1</div>
+
+        <div class="binary-slots">
+            <button class="bit-btn" onclick="toggleBit(0)">0</button>
+            <button class="bit-btn" onclick="toggleBit(1)">0</button>
+            <button class="bit-btn" onclick="toggleBit(2)">0</button>
+            <button class="bit-btn" onclick="toggleBit(3)">0</button>
+        </div>
+
+        <div class="feedback" id="feedback-message"></div>
+
+        <button class="btn-verify" onclick="verifyAnswer()">Verificar</button>
+    </div>
+
+    <div class="controls-footer">
+        <button class="footer-btn btn-reset" onclick="resetGame()">
+            🔄 Reset
+        </button>
+        <button class="footer-btn btn-hint" id="hint-button" onclick="giveHint()">
+            💡 Dica (<span id="hint-count">3</span>)
+        </button>
+    </div>
+
+    <script>
+        let currentDecimal = 1;
+        let bits = [0, 0, 0, 0];
+        let hintsLeft = 3;
+
+        // Pesos dos bits para 4 posições da esquerda para a direita: [8, 4, 2, 1]
+        const bitValues = [8, 4, 2, 1];
+
+        function updateTargetDisplay() {
+            document.getElementById('decimal-target').textContent = currentDecimal;
+        }
+
+        function updateHintDisplay() {
+            document.getElementById('hint-count').textContent = hintsLeft;
+        }
+
+        function toggleBit(index) {
+            bits[index] = bits[index] === 0 ? 1 : 0;
+            
+            const bitButtons = document.querySelectorAll('.bit-btn');
+            bitButtons[index].textContent = bits[index];
+            
+            if (bits[index] === 1) {
+                bitButtons[index].classList.add('active');
+            } else {
+                bitButtons[index].classList.remove('active');
+            }
+            clearFeedback();
+        }
+
+        function verifyAnswer() {
+            let currentTotal = 0;
+            for (let i = 0; i < bits.length; i++) {
+                if (bits[i] === 1) {
+                    currentTotal += bitValues[i];
+                }
+            }
+
+            const feedbackDiv = document.getElementById('feedback-message');
+            
+            if (currentTotal === currentDecimal) {
+                feedbackDiv.textContent = "Parabéns, você acertou!";
+                feedbackDiv.className = "feedback success";
+                
+                // Avança na sequência
+                setTimeout(() => {
+                    if (currentDecimal < 15) {
+                        currentDecimal++;
+                        hintsLeft = 3; // Reseta as dicas para 3 ao mudar de número
+                    } else {
+                        currentDecimal = 1; 
+                        hintsLeft = 3;
+                        alert("Parabéns! Você completou toda a sequência de 4 bits!");
+                    }
+                    resetSlots();
+                    updateTargetDisplay();
+                    updateHintDisplay();
+                    clearFeedback();
+                }, 2000);
+            } else {
+                feedbackDiv.textContent = "Ops, tente novamente!";
+                feedbackDiv.className = "feedback error";
+            }
+        }
+
+        function clearFeedback() {
+            const feedbackDiv = document.getElementById('feedback-message');
+            feedbackDiv.textContent = "";
+            feedbackDiv.className = "feedback";
+        }
+
+        function resetSlots() {
+            bits = [0, 0, 0, 0];
+            const bitButtons = document.querySelectorAll('.bit-btn');
+            bitButtons.forEach(btn => {
+                btn.textContent = "0";
+                btn.classList.remove('active');
+            });
+        }
+
+        function resetGame() {
+            currentDecimal = 1; 
+            hintsLeft = 3;
+            resetSlots();
+            updateTargetDisplay();
+            updateHintDisplay();
+            clearFeedback();
+        }
+
+        function giveHint() {
+            if (hintsLeft <= 0) {
+                alert("Suas dicas acabaram para este número!");
+                return;
+            }
+
+            let correctBinary = currentDecimal.toString(2).padStart(4, '0').split('').map(Number);
+            
+            let wrongPositions = [];
+            for (let i = 0; i < bits.length; i++) {
+                if (bits[i] !== correctBinary[i]) {
+                    wrongPositions.push(i);
+                }
+            }
+
+            if (wrongPositions.length > 0) {
+                let randomIndex = wrongPositions[Math.floor(Math.random() * wrongPositions.length)];
+                toggleBit(randomIndex);
+                
+                hintsLeft--;
+                updateHintDisplay();
+            } else {
+                alert("Sua combinação já está correta! Clique em Verificar.");
+            }
+        }
+
+        window.onload = function() {
+            resetGame();
+        };
+    </script>
+</body>
+</html>
